@@ -7,7 +7,9 @@ export const initDB = async () => {
     // Ensure database is initialized only once
     if (!db) {
       db = await SQLite.openDatabaseAsync('tally.db');
-      console.log('Database initialized');
+      console.log('✅ Database initialized');
+    } else {
+      console.log('🔄 Database already initialized');
     }
 
     await db.execAsync(`
@@ -54,6 +56,13 @@ export const initDB = async () => {
         auto_backup INTEGER DEFAULT 1,
         backup_frequency TEXT DEFAULT 'daily',
         data_retention_days INTEGER DEFAULT 365,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );
+
+      CREATE TABLE IF NOT EXISTS user_pin (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        pin_hash TEXT NOT NULL,
         created_at TEXT DEFAULT (datetime('now', 'localtime')),
         updated_at TEXT DEFAULT (datetime('now', 'localtime'))
       );
@@ -636,17 +645,22 @@ export interface AppSettings {
 
 // Initialize default profile if not exists
 export const initializeDefaultProfile = async () => {
-  if (!db) return; // Don't call initDB here to avoid recursion
-
   try {
+    // Ensure database is initialized
+    if (!db) {
+      await initDB();
+    }
+
     const existingProfile = await db.getFirstAsync('SELECT * FROM user_profile WHERE id = 1');
 
     if (!existingProfile) {
       await db.runAsync(`
-        INSERT OR IGNORE INTO user_profile (id, name, currency) 
-        VALUES (1, 'TallyKhata User', '৳')
+        INSERT OR IGNORE INTO user_profile (id, name, currency, business_name, profile_image) 
+        VALUES (1, 'TallyKhata User', '৳', NULL, NULL)
       `);
-      console.log('Default profile created');
+      console.log('✅ Default profile created (incomplete)');
+    } else {
+      console.log('✅ Profile already exists');
     }
 
     const existingSettings = await db.getFirstAsync('SELECT * FROM app_settings WHERE id = 1');
@@ -656,10 +670,13 @@ export const initializeDefaultProfile = async () => {
         INSERT OR IGNORE INTO app_settings (id, app_version, language, theme_color) 
         VALUES (1, '1.0.0', 'en', '#fe4c24')
       `);
-      console.log('Default app settings created');
+      console.log('✅ Default app settings created');
+    } else {
+      console.log('✅ App settings already exist');
     }
   } catch (error) {
-    console.error('Error initializing default profile:', error);
+    console.error('❌ Error initializing default profile:', error);
+    // Don't re-throw to avoid crashes
   }
 };
 
@@ -1473,5 +1490,164 @@ export const exportTotalsData = async (startDate: string, endDate: string) => {
   } catch (error) {
     console.error('Error exporting totals data:', error);
     return { summary: { total_receivable: 0, total_payable: 0, net_balance: 0 }, customers: [] };
+  }
+};
+
+// PIN Management Functions
+export const setUserPin = async (pin: string): Promise<boolean> => {
+  try {
+    // Ensure database is initialized
+    if (!db) {
+      await initDB();
+    }
+
+    // Simple hash for PIN (in production, use proper hashing)
+    const pinHash = `pin_${pin}_hash`;
+    
+    // Check if PIN already exists
+    const existingPin = await db.getFirstAsync('SELECT * FROM user_pin WHERE id = 1');
+    
+    if (existingPin) {
+      // Update existing PIN
+      await db.runAsync(
+        'UPDATE user_pin SET pin_hash = ?, updated_at = datetime("now", "localtime") WHERE id = 1',
+        [pinHash]
+      );
+      console.log('✅ PIN updated successfully');
+    } else {
+      // Insert new PIN
+      await db.runAsync(
+        'INSERT INTO user_pin (id, pin_hash) VALUES (1, ?)',
+        [pinHash]
+      );
+      console.log('✅ PIN created successfully');
+    }
+
+    return true;
+  } catch (error) {
+    console.error('❌ Error setting PIN:', error);
+    return false;
+  }
+};
+
+export const verifyUserPin = async (pin: string): Promise<boolean> => {
+  try {
+    // Ensure database is initialized
+    if (!db) {
+      await initDB();
+    }
+
+    const pinHash = `pin_${pin}_hash`;
+    const result = await db.getFirstAsync('SELECT pin_hash FROM user_pin WHERE id = 1') as any;
+    
+    const isValid = result && result.pin_hash === pinHash;
+    console.log('🔍 PIN verification:', { isValid, pin: pin.substring(0, 2) + '**' });
+    
+    return isValid;
+  } catch (error) {
+    console.error('❌ Error verifying PIN:', error);
+    return false;
+  }
+};
+
+export const checkPinExists = async (): Promise<boolean> => {
+  try {
+    // Ensure database is initialized
+    if (!db) {
+      await initDB();
+    }
+
+    const result = await db.getFirstAsync('SELECT id FROM user_pin WHERE id = 1');
+    console.log('🔍 PIN existence check:', { exists: !!result });
+    return !!result;
+  } catch (error) {
+    console.error('❌ Error checking PIN existence:', error);
+    return false;
+  }
+};
+
+export const deleteUserPin = async (): Promise<boolean> => {
+  try {
+    if (!db) await initDB();
+
+    await db.runAsync('DELETE FROM user_pin WHERE id = 1');
+    console.log('✅ PIN deleted successfully');
+    return true;
+  } catch (error) {
+    console.error('❌ Error deleting PIN:', error);
+    return false;
+  }
+};
+
+// Check if profile is properly set up (has name, business name, and profile image)
+export const isProfileComplete = async (): Promise<boolean> => {
+  try {
+    // Ensure database is initialized
+    if (!db) {
+      await initDB();
+    }
+
+    // Don't call initializeDefaultProfile here to avoid infinite loop
+    // Just check if profile exists and is complete
+
+    const profile = await db.getFirstAsync('SELECT name, business_name, profile_image FROM user_profile WHERE id = 1') as any;
+    
+    if (!profile) {
+      console.log('🔍 Profile not found - incomplete');
+      return false;
+    }
+
+    const hasName = profile.name && profile.name.trim() !== '';
+    const hasBusinessName = profile.business_name && profile.business_name.trim() !== '';
+    const hasProfileImage = profile.profile_image && profile.profile_image.trim() !== '';
+
+    console.log('🔍 Profile completeness check:', {
+      hasName,
+      hasBusinessName,
+      hasProfileImage,
+      name: profile.name,
+      business_name: profile.business_name,
+      profile_image: profile.profile_image
+    });
+
+    // Profile is complete if it has name, business name, and profile image
+    const isComplete = hasName && hasBusinessName && hasProfileImage;
+    console.log('🔍 Profile complete:', isComplete);
+    
+    return isComplete;
+  } catch (error) {
+    console.error('❌ Error checking profile completeness:', error);
+    return false;
+  }
+};
+
+// Reset database to initial state (for testing)
+export const resetDatabaseToInitialState = async (): Promise<boolean> => {
+  try {
+    // Ensure database is initialized
+    if (!db) {
+      await initDB();
+    }
+
+    console.log('🔄 Resetting database to initial state...');
+    
+    // Clear user profile data (keep default profile structure)
+    await db.runAsync(`
+      UPDATE user_profile 
+      SET name = 'TallyKhata User', 
+          business_name = NULL, 
+          profile_image = NULL, 
+          updated_at = datetime('now', 'localtime')
+      WHERE id = 1
+    `);
+    
+    // Clear PIN
+    await db.runAsync('DELETE FROM user_pin WHERE id = 1');
+    
+    console.log('✅ Database reset to initial state');
+    return true;
+  } catch (error) {
+    console.error('❌ Error resetting database:', error);
+    return false;
   }
 };

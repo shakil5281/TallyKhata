@@ -5,7 +5,7 @@ import { StatusBar as RNStatusBar, Platform } from 'react-native';
 import '../global.css';
 
 import { ThemeProvider, useTheme } from '~/context/ThemeContext';
-import { AuthProvider } from '~/context/AuthContext';
+import { AuthProvider, useAuth } from '~/context/AuthContext';
 import SplashScreen from '../components/SplashScreen';
 import { ToastProvider } from '~/context/ToastContext';
 import { initDB, initializeDefaultProfile } from '~/lib/db';
@@ -22,6 +22,7 @@ export default function RootLayout() {
 
 function AppContent() {
   const { theme } = useTheme();
+  const { isAuthenticated, isPinSetup, isFirstTimeSetup, isLoading: authLoading } = useAuth();
   const [isInitializing, setIsInitializing] = useState(true);
 
   // Set StatusBar immediately
@@ -64,7 +65,7 @@ function AppContent() {
     };
   }, []); // Empty dependency array ensures this runs only once
 
-  if (isInitializing) {
+  if (isInitializing || authLoading) {
     return (
       <PaperProvider theme={theme}>
         <RNStatusBar
@@ -83,6 +84,104 @@ function AppContent() {
     );
   }
 
+  // Check authentication state - prioritize first-time setup
+  console.log('🔍 Routing Decision:', {
+    isFirstTimeSetup,
+    isAuthenticated,
+    isPinSetup,
+    reason: isFirstTimeSetup ? 'Profile incomplete (missing name/business/photo)' : 
+            !isAuthenticated && !isPinSetup ? 'No PIN set' :
+            !isAuthenticated && isPinSetup ? 'PIN exists but not authenticated' :
+            'Fully authenticated',
+    pageReload: '✅ Page reload detected - checking database state'
+  });
+  
+  if (isFirstTimeSetup) {
+    console.log('🔍 Showing First Time Setup Screen - Profile incomplete');
+    // First time user - show first time setup
+    return (
+      <PaperProvider theme={theme}>
+        <RNStatusBar
+          barStyle="light-content"
+          backgroundColor={theme.custom.colors.primary}
+          translucent={false}
+        />
+        <ToastProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: 'slide_from_right',
+              animationDuration: 300,
+              animationTypeForReplace: 'push',
+              gestureEnabled: true,
+              gestureDirection: 'horizontal',
+              contentStyle: { backgroundColor: 'transparent' },
+              presentation: 'transparentModal',
+            }}>
+            <Stack.Screen name="first-time-setup" />
+          </Stack>
+        </ToastProvider>
+      </PaperProvider>
+    );
+  } else if (!isAuthenticated) {
+    if (!isPinSetup) {
+      console.log('🔍 Showing PIN Setup Screen');
+      // User has completed first time setup but no PIN - show PIN setup
+      return (
+        <PaperProvider theme={theme}>
+          <RNStatusBar
+            barStyle="light-content"
+            backgroundColor={theme.custom.colors.primary}
+            translucent={false}
+          />
+          <ToastProvider>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                animation: 'slide_from_right',
+                animationDuration: 300,
+                animationTypeForReplace: 'push',
+                gestureEnabled: true,
+                gestureDirection: 'horizontal',
+                contentStyle: { backgroundColor: 'transparent' },
+                presentation: 'transparentModal',
+              }}>
+              <Stack.Screen name="pin-setup" />
+            </Stack>
+          </ToastProvider>
+        </PaperProvider>
+      );
+    } else {
+      console.log('🔍 Showing PIN Login Screen');
+      // User has PIN setup but not authenticated - show PIN login
+      return (
+        <PaperProvider theme={theme}>
+          <RNStatusBar
+            barStyle="light-content"
+            backgroundColor={theme.custom.colors.primary}
+            translucent={false}
+          />
+          <ToastProvider>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                animation: 'slide_from_right',
+                animationDuration: 300,
+                animationTypeForReplace: 'push',
+                gestureEnabled: true,
+                gestureDirection: 'horizontal',
+                contentStyle: { backgroundColor: 'transparent' },
+                presentation: 'transparentModal',
+              }}>
+              <Stack.Screen name="pin-login" />
+            </Stack>
+          </ToastProvider>
+        </PaperProvider>
+      );
+    }
+  }
+
+  console.log('🔍 Showing Main App (Home)');
   return (
     <PaperProvider theme={theme}>
       <RNStatusBar
@@ -110,6 +209,9 @@ function AppContent() {
           <Stack.Screen name="transaction/[id]" />
           <Stack.Screen name="customer-edit/[id]" />
           <Stack.Screen name="app-info" />
+          <Stack.Screen name="first-time-setup" />
+          <Stack.Screen name="pin-setup" />
+          <Stack.Screen name="pin-login" />
         </Stack>
       </ToastProvider>
     </PaperProvider>

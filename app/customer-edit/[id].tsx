@@ -21,6 +21,7 @@ import PageTransition from '../../components/PageTransition';
 import { useToast } from '~/context/ToastContext';
 import PhotoPicker from '../../components/PhotoPicker';
 import { useTheme } from '~/context/ThemeContext';
+import PageSkeletonLoader from '../../components/PageSkeletonLoader';
 
 interface Customer {
   id: number;
@@ -368,10 +369,9 @@ export default function CustomerEditScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <RNActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
-      </View>
+      <PageTransition>
+        <PageSkeletonLoader type="profile" />
+      </PageTransition>
     );
   }
 

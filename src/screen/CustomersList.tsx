@@ -13,6 +13,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useTheme } from '~/context/ThemeContext';
 import { getCustomers } from '~/lib/db';
 import PageTransition from '../../components/PageTransition';
+import PageSkeletonLoader from '../../components/PageSkeletonLoader';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -235,9 +236,9 @@ export default function CustomersListScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
-      </View>
+      <PageTransition>
+        <PageSkeletonLoader type="customers" />
+      </PageTransition>
     );
   }
 

@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useAuth } from '../src/context/AuthContext';
-import LoginScreen from '../src/screen/LoginScreen';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -19,7 +18,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   }
 
   if (!isAuthenticated) {
-    return <LoginScreen />;
+    // This should not happen as authentication is handled at the layout level
+    return null;
   }
 
   return <>{children}</>;

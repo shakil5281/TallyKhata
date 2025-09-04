@@ -14,6 +14,7 @@ import { format, subDays, subMonths, startOfMonth, endOfMonth } from 'date-fns';
 import { bn } from 'date-fns/locale';
 import PageTransition from '../../components/PageTransition';
 import { useTheme } from '~/context/ThemeContext';
+import PageSkeletonLoader from '../../components/PageSkeletonLoader';
 import {
   getDashboardStats,
   getDailyReport,
@@ -246,9 +247,9 @@ export default function CashboxScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>রিপোর্ট লোড হচ্ছে...</Text>
-      </View>
+      <PageTransition>
+        <PageSkeletonLoader type="cashbox" />
+      </PageTransition>
     );
   }
 

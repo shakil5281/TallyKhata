@@ -20,6 +20,7 @@ import { addTransaction, getCustomerTransactions, getCustomers, getUserProfile }
 import PageTransition from '../../components/PageTransition';
 import { useToast } from '~/context/ToastContext';
 import { useTheme } from '~/context/ThemeContext';
+import PageSkeletonLoader from '../../components/PageSkeletonLoader';
 
 export default function AddTransactionScreen() {
   const [amount, setAmount] = useState('');
@@ -319,10 +320,9 @@ export default function AddTransactionScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <RNActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
-      </View>
+      <PageTransition>
+        <PageSkeletonLoader type="transactions" />
+      </PageTransition>
     );
   }
 

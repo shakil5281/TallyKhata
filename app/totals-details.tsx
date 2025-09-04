@@ -17,6 +17,7 @@ import {
   exportTotalsData,
 } from '~/lib/db';
 import { useTheme } from '~/context/ThemeContext';
+import PageSkeletonLoader from '../components/PageSkeletonLoader';
 
 interface CustomerTotal {
   id: number;
@@ -450,7 +451,7 @@ export default function TotalsDetailsScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
+        <PageSkeletonLoader type="reports" />
       </View>
     );
   }

@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '~/context/ThemeContext';
 import { getCustomers, getUserProfile, getDashboardStats, getTotalsSummary } from '~/lib/db';
 import PageTransition from '../../components/PageTransition';
+import PageSkeletonLoader from '../../components/PageSkeletonLoader';
 
 interface Customer {
   id: number;
@@ -345,9 +346,9 @@ export default function HomeScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
-      </View>
+      <PageTransition>
+        <PageSkeletonLoader type="home" />
+      </PageTransition>
     );
   }
 

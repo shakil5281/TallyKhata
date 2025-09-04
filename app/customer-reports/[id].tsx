@@ -12,6 +12,7 @@ import { IconButton, Card, Chip } from 'react-native-paper';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { getCustomerById, getTransactionsByCustomerId, deleteCustomer } from '~/lib/db';
 import { useTheme } from '~/context/ThemeContext';
+import PageSkeletonLoader from '../../components/PageSkeletonLoader';
 
 interface Customer {
   id: number;
@@ -439,7 +440,7 @@ export default function CustomerReportsScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
+        <PageSkeletonLoader type="reports" />
       </View>
     );
   }

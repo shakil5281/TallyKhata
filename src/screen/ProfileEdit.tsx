@@ -14,6 +14,7 @@ import { ProfileUpdateInput, getUserProfile, updateUserProfile, getDashboardStat
 import { useToast } from '~/context/ToastContext';
 import { useTheme } from '~/context/ThemeContext';
 import PageTransition from '../../components/PageTransition';
+import PageSkeletonLoader from '../../components/PageSkeletonLoader';
 
 export default function ProfileEditScreen() {
   const [loading, setLoading] = useState(true);
@@ -371,10 +372,9 @@ export default function ProfileEditScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <RNActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
-      </View>
+      <PageTransition>
+        <PageSkeletonLoader type="profile" />
+      </PageTransition>
     );
   }
 
