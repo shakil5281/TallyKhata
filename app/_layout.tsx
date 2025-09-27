@@ -10,7 +10,7 @@ import SplashScreen from '../components/SplashScreen';
 import { ToastProvider } from '~/context/ToastContext';
 import { initDB, initializeDefaultProfile } from '~/lib/db';
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <ThemeProvider>
       <AuthProvider>
@@ -19,6 +19,8 @@ export default function RootLayout() {
     </ThemeProvider>
   );
 }
+
+RootLayout.displayName = 'RootLayout';
 
 function AppContent() {
   const { theme } = useTheme();
@@ -115,3 +117,7 @@ function AppContent() {
     </PaperProvider>
   );
 }
+
+AppContent.displayName = 'AppContent';
+
+export default RootLayout;

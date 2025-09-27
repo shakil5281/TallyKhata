@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Surface, IconButton, Avatar, Chip, FAB, Card } from 'react-native-paper';
+import { Surface, IconButton, Avatar, Chip, FAB, Card, TextInput } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '~/context/ThemeContext';
 import { getCustomers, getUserProfile, getDashboardStats, getTotalsSummary } from '~/lib/db';
@@ -26,12 +26,19 @@ interface Customer {
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-export default function HomeScreen() {
+// Add prop type for setTabIndex
+interface HomeScreenProps {
+  setTabIndex?: (index: number) => void;
+}
+
+function HomeScreen({ setTabIndex }: HomeScreenProps) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [profile, setProfile] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'receivable' | 'payable'>('all');
   const router = useRouter();
   const { theme } = useTheme();
   const { colors } = theme.custom;
@@ -83,7 +90,13 @@ export default function HomeScreen() {
   const handleViewReports = () => router.push('/cashbox');
   const handleProfilePress = () => router.push('/profile-edit');
   const handleUserTransactions = () => router.push('/cashbox');
-  const handleSettingsPress = () => router.push('/settings');
+  const handleSettingsPress = () => {
+    if (setTabIndex) {
+      setTabIndex(3); // settings tab index
+    } else {
+      router.push('/settings');
+    }
+  };
 
   const formatAmount = (amount: number) => {
     try {
@@ -97,207 +110,164 @@ export default function HomeScreen() {
   };
 
   const renderHeader = () => (
-    <LinearGradient
-      colors={[colors.primary, colors.primary]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.headerGradient}>
-      <View style={styles.headerContent}>
-        <View style={styles.profileSection}>
+    <View style={[styles.modernHeader, { backgroundColor: colors.background }]}> 
+      <View style={styles.headerRow}>
+        <View style={styles.headerLeft}> 
           <TouchableOpacity onPress={handleProfilePress} activeOpacity={0.8}>
             <Avatar.Text
-              size={60}
+              size={44}
               label={profile?.name ? profile.name.charAt(0).toUpperCase() : 'U'}
-              style={[styles.profileAvatar, { backgroundColor: colors.textInverse + '20' }]}
-              labelStyle={[styles.profileAvatarText, { color: colors.textInverse }]}
+              style={[styles.headerAvatar, { backgroundColor: colors.secondary + '33' }]}
+              labelStyle={[styles.headerAvatarText, { color: colors.text }]}
             />
           </TouchableOpacity>
-          <View style={styles.profileInfo}>
-            <Text style={[styles.greeting, { color: colors.textInverse }]}>
+          <View>
+            <Text style={[styles.headerGreeting, { color: colors.textSecondary }]}> 
               {new Date().getHours() < 12
                 ? 'সুপ্রভাত'
                 : new Date().getHours() < 18
                   ? 'সুন্দর বিকাল'
                   : 'শুভ সন্ধ্যা'}
             </Text>
-            <Text style={[styles.userName, { color: colors.textInverse }]}>
+            <Text style={[styles.headerName, { color: colors.text }]} numberOfLines={1}> 
               {profile?.name || 'স্বাগতম'}
             </Text>
-            {profile?.business_name && (
-              <Text style={[styles.businessName, { color: colors.textInverse + '80' }]}>
-                {profile.business_name}
-              </Text>
-            )}
           </View>
         </View>
-        <TouchableOpacity onPress={handleSettingsPress} activeOpacity={0.8}>
-          <IconButton
-            icon="cog"
-            size={28}
-            iconColor={colors.textInverse}
-            style={[styles.settingsButton, { backgroundColor: colors.textInverse + '20' }]}
-          />
-        </TouchableOpacity>
+        {/* <View style={styles.headerActions}>
+          <TouchableOpacity onPress={handleSettingsPress} activeOpacity={0.8}>
+            <IconButton icon="cog" size={22} iconColor={colors.text} />
+          </TouchableOpacity>
+        </View> */}
       </View>
-    </LinearGradient>
+    </View>
   );
 
-  const renderQuickStats = () => (
-    <View style={styles.statsContainer}>
-      <View style={styles.statsRow}>
-        <Surface style={[styles.statCard, { backgroundColor: colors.surface }]} elevation={0}>
-          <View style={[styles.statIcon, { backgroundColor: colors.secondary + '20' }]}>
-            <Text style={styles.statIconText}>👥</Text>
-          </View>
-          <Text style={[styles.statValue, { color: colors.text }]}>{customers.length || 0}</Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>গ্রাহক</Text>
-        </Surface>
-
-        <Surface style={[styles.statCard, { backgroundColor: colors.surface }]} elevation={0}>
-          <View style={[styles.statIcon, { backgroundColor: colors.success + '20' }]}>
-            <Text style={styles.statIconText}>💰</Text>
-          </View>
-          <Text style={[styles.statValue, { color: colors.text }]}>
-            {stats?.total_balance || 0}৳
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>মোট ব্যালেন্স</Text>
-        </Surface>
-
-        <Surface style={[styles.statCard, { backgroundColor: colors.surface }]} elevation={0}>
-          <View style={[styles.statIcon, { backgroundColor: colors.warning + '20' }]}>
-            <Text style={styles.statIconText}>📊</Text>
-          </View>
-          <Text style={[styles.statValue, { color: colors.text }]}>
-            {stats?.total_transactions || 0}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>লেনদেন</Text>
-        </Surface>
-      </View>
+  // Removed quick stats; replacing with a clean section header
+  const renderSectionHeader = () => (
+    <View style={styles.sectionBar}> 
+      {/* <Text style={[styles.sectionBarTitle, { color: colors.text }]}>হিসাবের সারাংশ</Text>
+      <Text style={[styles.sectionBarSubtitle, { color: colors.textSecondary }]}>
+        আজ: {new Date().toLocaleDateString('bn-BD')}
+      </Text> */}
     </View>
   );
 
   const renderTotalsSection = () => {
-    const { total_receivable, total_payable, net_balance } = stats;
+    const displayReceivable = Number(stats?.total_receivable || 0);
+    const displayPayable = Number(stats?.total_payable || 0);
 
     return (
-      <View style={styles.totalsSection}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>মোট হিসাব</Text>
-
-        <View style={styles.totalsGrid}>
-          <Card style={[styles.totalCard, { backgroundColor: colors.surface }]}>
-            <View style={styles.totalContent}>
-              <Text style={[styles.totalValue, { color: colors.success }]}>
-                ৳{formatAmount(total_receivable)}
-              </Text>
-              <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>মোট পাবো</Text>
-              <Text style={[styles.totalSubLabel, { color: colors.textSecondary }]}>
-                (পণ্য বিক্রি করেছেন)
-              </Text>
-            </View>
-          </Card>
-
-          <Card style={[styles.totalCard, { backgroundColor: colors.surface }]}>
-            <View style={styles.totalContent}>
-              <Text style={[styles.totalValue, { color: colors.error }]}>
-                ৳{formatAmount(total_payable)}
-              </Text>
-              <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>মোট দেবো</Text>
-              <Text style={[styles.totalSubLabel, { color: colors.textSecondary }]}>
-                (মূল্য পেয়েছেন)
-              </Text>
-            </View>
-          </Card>
+      <View style={[styles.topTotalsRow, { backgroundColor: colors.surface }]}>
+        <View style={styles.totalItem}> 
+          <Text style={[styles.totalAmountCompact, { color: colors.error }]}>৳{formatAmount(displayReceivable)}</Text>
+          <Text style={[styles.totalLabelCompact, { color: colors.textSecondary }]}>মোট পাবো</Text>
         </View>
-
-        <Card style={[styles.balanceCard, { backgroundColor: colors.surface }]}>
-          <View style={styles.balanceContent}>
-            <Text style={[styles.balanceLabel, { color: colors.textSecondary }]}>
-              নিট ব্যালেন্স
-            </Text>
-            <Text
-              style={[
-                styles.balanceValue,
-                {
-                  color: net_balance > 0 ? colors.success : net_balance < 0 ? colors.error : colors.textSecondary,
-                },
-              ]}>
-              {net_balance > 0 ? '+' : ''}৳{formatAmount(Math.abs(net_balance))}
-            </Text>
-            <Text style={[styles.balanceSubLabel, { color: colors.textSecondary }]}>
-              {net_balance > 0
-                ? `আপনি ${formatAmount(net_balance)}৳ পাবেন`
-                : net_balance < 0
-                ? `আপনার ${formatAmount(Math.abs(net_balance))}৳ দেনা আছে`
-                : 'আপনার কোন দেনা-পাওনা নেই'}
-            </Text>
-          </View>
-        </Card>
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <View style={styles.totalItem}> 
+          <Text style={[styles.totalAmountCompact, { color: colors.success }]}>৳{formatAmount(displayPayable)}</Text>
+          <Text style={[styles.totalLabelCompact, { color: colors.textSecondary }]}>মোট দেবো</Text>
+        </View>
       </View>
     );
   };
 
-  const renderQuickActions = () => (
-    <View style={styles.actionsContainer}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>দ্রুত কাজ</Text>
-      <View style={styles.actionsGrid}>
+  const renderSearchRow = () => (
+    <>
+      <View style={styles.searchRow}>
+        <View style={styles.searchInputWrap}>
+          <TextInput
+            mode="outlined"
+            placeholder="খোঁজ"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            left={<TextInput.Icon icon="magnify" />}
+            dense
+            outlineStyle={{ borderRadius: 24, borderColor: colors.border }}
+            style={styles.searchInput}
+          />
+        </View>
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.secondary }]}
-          onPress={handleAddCustomer}
+          style={[styles.roundButton, { backgroundColor: colors.surface }]}
+          onPress={() => setSelectedFilter(selectedFilter === 'receivable' ? 'payable' : 'receivable')}
           activeOpacity={0.8}>
-          <IconButton icon="account-plus" size={32} iconColor={colors.textInverse} />
-          <Text style={[styles.actionText, { color: colors.textInverse }]}>নতুন গ্রাহক</Text>
+          <IconButton icon="tune" size={20} iconColor={colors.text} />
         </TouchableOpacity>
-
         <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.success }]}
-          onPress={handleAddTransaction}
-          activeOpacity={0.8}>
-          <IconButton icon="cash-plus" size={32} iconColor={colors.textInverse} />
-          <Text style={[styles.actionText, { color: colors.textInverse }]}>নতুন লেনদেন</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.warning }]}
-          onPress={handleViewCustomers}
-          activeOpacity={0.8}>
-          <IconButton icon="account-group" size={32} iconColor={colors.textInverse} />
-          <Text style={[styles.actionText, { color: colors.textInverse }]}>সব গ্রাহক</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.info }]}
+          style={[styles.roundButton, { backgroundColor: colors.surface }]}
           onPress={handleViewReports}
           activeOpacity={0.8}>
-          <IconButton icon="chart-line" size={32} iconColor={colors.textInverse} />
-          <Text style={[styles.actionText, { color: colors.textInverse }]}>রিপোর্ট</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionCard, { backgroundColor: colors.primary }]}
-          onPress={() => router.push('/totals-details')}
-          activeOpacity={0.8}>
-          <IconButton icon="calculator" size={32} iconColor={colors.textInverse} />
-          <Text style={[styles.actionText, { color: colors.textInverse }]}>মোট হিসাব</Text>
+          <IconButton icon="download" size={20} iconColor={colors.text} />
         </TouchableOpacity>
       </View>
-    </View>
+      <View style={styles.subFilterRow}>
+        <Text style={[styles.subtleText, { color: colors.textSecondary }]}>কাস্টমার / সরবরাহকারী ০</Text>
+        <View style={styles.filterToggleWrap}>
+          <TouchableOpacity onPress={() => setSelectedFilter('receivable')} activeOpacity={0.8}>
+            <Text style={[styles.toggleText, { color: colors.error, opacity: selectedFilter === 'receivable' ? 1 : 0.6 }]}>পাওনা</Text>
+          </TouchableOpacity>
+          <Text style={[styles.toggleDivider, { color: colors.textSecondary }]}> / </Text>
+          <TouchableOpacity onPress={() => setSelectedFilter('payable')} activeOpacity={0.8}>
+            <Text style={[styles.toggleText, { color: colors.success, opacity: selectedFilter === 'payable' ? 1 : 0.6 }]}>দেনা</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </>
   );
+
+  const filteredCustomers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    let result = customers;
+    if (q) {
+      result = result.filter((c) =>
+        c.name.toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q)
+      );
+    }
+    if (selectedFilter === 'receivable') {
+      result = result.filter((c) => c.total_balance > 0);
+    } else if (selectedFilter === 'payable') {
+      result = result.filter((c) => c.total_balance < 0);
+    }
+    return result;
+  }, [customers, searchQuery, selectedFilter]);
+
+  const renderQuickActions = () => {
+    const actions = [
+      { key: 'addCustomer', label: 'নতুন গ্রাহক', icon: 'account-plus', color: colors.secondary, onPress: handleAddCustomer },
+      { key: 'customers', label: 'সব গ্রাহক', icon: 'account-group', color: colors.warning, onPress: handleViewCustomers },
+      { key: 'reports', label: 'রিপোর্ট', icon: 'chart-line', color: colors.info, onPress: handleViewReports },
+      { key: 'totals', label: 'মোট হিসাব', icon: 'calculator', color: colors.primary, onPress: () => router.push('/totals-details') },
+    ];
+
+    return (
+      <View style={styles.actionsContainer}>
+        {/* <Text style={[styles.sectionTitle, { color: colors.text }]}>দ্রুত কাজ</Text> */}
+        <View style={styles.actionsGrid}>
+          {actions.map((a) => (
+            <TouchableOpacity
+              key={a.key}
+              style={[styles.actionCard, { backgroundColor: colors.background, borderColor: 'transparent' }]}
+              onPress={a.onPress}
+              activeOpacity={0.9}>
+              <View style={[styles.actionIconWrap, { backgroundColor: a.color + '22' }]}> 
+                <IconButton icon={a.icon as any} size={22} iconColor={a.color} />
+              </View>
+              <Text style={[styles.actionText, { color: colors.text }]}>{a.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    );
+  };
 
   const renderRecentCustomers = () => (
     <View style={styles.customersContainer}>
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>সাম্প্রতিক গ্রাহক</Text>
-        <TouchableOpacity onPress={handleViewCustomers} activeOpacity={0.8}>
-          <Text style={[styles.viewAllText, { color: colors.primary }]}>সব দেখুন</Text>
-        </TouchableOpacity>
-      </View>
-
-      {customers.length > 0 ? (
+      {filteredCustomers.length > 0 ? (
         <View style={styles.customersList}>
-          {customers.slice(0, 5).map((customer) => (
+          {filteredCustomers.map((customer) => (
             <TouchableOpacity
               key={customer.id}
-              style={[styles.customerCard, { backgroundColor: colors.surface }]}
+              style={[styles.customerCard, { backgroundColor: colors.background }]}
               onPress={() => router.push(`/transaction/${customer.id}`)}
               activeOpacity={0.8}
               >
@@ -305,7 +275,7 @@ export default function HomeScreen() {
                 <Avatar.Text
                   size={40}
                   label={customer.name.charAt(0).toUpperCase()}
-                  style={[styles.customerAvatar, { backgroundColor: colors.secondary }]}
+                  style={[styles.customerAvatar, { backgroundColor: colors.secondary + '66' }]}
                   labelStyle={styles.customerAvatarText}
                 />
                 <View style={styles.customerInfo}>
@@ -359,9 +329,10 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
           {renderHeader()}
-          {renderQuickStats()}
-          {renderTotalsSection()}
+          {renderSectionHeader()}
           {renderQuickActions()}
+          {renderTotalsSection()}
+          {renderSearchRow()}
           {renderRecentCustomers()}
           <View style={styles.bottomSpacing} />
         </ScrollView>
@@ -383,6 +354,44 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  content: {
+    flex: 1,
+  },
+  modernHeader: {
+    paddingHorizontal: 30,
+    paddingTop: 20,
+    paddingBottom: 15,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  headerAvatar: {
+    marginRight: 8,
+  },
+  headerAvatarText: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  headerGreeting: {
+    fontSize: 12,
+  },
+  headerName: {
+    fontSize: 18,
+    fontWeight: '800',
+    maxWidth: screenWidth * 0.6,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   headerGradient: {
     paddingTop: 60,
@@ -432,6 +441,48 @@ const styles = StyleSheet.create({
     marginTop: -20,
     marginBottom: 24,
   },
+  sectionBar: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  sectionBarTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  sectionBarSubtitle: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  topTotalsRow: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 20,
+    marginBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  totalItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  totalAmountCompact: {
+    fontSize: 18,
+    fontWeight: '800',
+    marginBottom: 2,
+  },
+  totalLabelCompact: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  divider: {
+    width: 1,
+    height: 24,
+    opacity: 0.6,
+  },
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -476,25 +527,70 @@ const styles = StyleSheet.create({
   actionsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
   },
   actionCard: {
-    width: (screenWidth - 56) / 2,
-    padding: 20,
-    borderRadius: 16,
+    width: (screenWidth - 40) / 4,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 100,
+    minHeight: 88,
+    borderWidth: 1,
+  },
+  actionIconWrap: {
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
   },
   actionText: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 8,
+    fontSize: 13,
+    fontWeight: '700',
     textAlign: 'center',
   },
   customersContainer: {
     paddingHorizontal: 20,
     marginBottom: 24,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    marginBottom: 6,
+  },
+  searchInputWrap: {
+    flex: 1,
+  },
+  searchInput: {
+    backgroundColor: 'white',
+  },
+  roundButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subFilterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginBottom: 8,
+  },
+  subtleText: {
+    fontSize: 12,
+  },
+  filterToggleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  toggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  toggleDivider: {
+    fontSize: 12,
+    marginHorizontal: 6,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -541,7 +637,7 @@ const styles = StyleSheet.create({
     color: 'rgba(0, 0, 0, 0.6)',
   },
   balanceChip: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: '600',
     alignSelf: 'flex-end',
   },
@@ -635,4 +731,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
   },
+  dashboardSection: {
+    paddingHorizontal: 20,
+    marginBottom: 24,
+    gap: 12,
+  },
+  customersSection: {
+    paddingHorizontal: 20,
+    marginBottom: 24,
+  },
 });
+
+HomeScreen.displayName = 'HomeScreen';
+
+export default HomeScreen;

@@ -343,7 +343,20 @@ export default function CustomerUpgradeScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
+        <View style={styles.header}>
+          <IconButton
+            icon="arrow-left"
+            size={24}
+            iconColor={colors.text}
+            onPress={() => router.back()}
+          />
+          <Text style={[styles.headerTitle, { color: colors.text }]}>কাস্টমার আপগ্রেড</Text>
+          <View style={{ width: 48 }} />
+        </View>
+        
+        <ScrollView style={styles.content}>
+          <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
+        </ScrollView>
       </View>
     );
   }
@@ -535,5 +548,27 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
     marginTop: 100,
+  },
+  upgradeSection: {
+    paddingHorizontal: 20,
+    marginBottom: 24,
+  },
+  upgradeCard: {
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+  },
+  upgradeCardContent: {
+    alignItems: 'center',
+  },
+  upgradeName: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 8,
   },
 });

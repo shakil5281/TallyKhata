@@ -10,6 +10,7 @@ interface Customer {
   name: string;
   phone: string;
   type: string;
+  total_balance?: number;
 }
 
 export default function CustomerTransactionScreen() {
@@ -23,6 +24,14 @@ export default function CustomerTransactionScreen() {
   const [activeInput, setActiveInput] = useState<'dilam' | 'pelam' | null>(null);
 
   const [showDropdown, setShowDropdown] = useState(false);
+  // Success Modal State
+  const [successModalVisible, setSuccessModalVisible] = useState(false);
+  const [successSummary, setSuccessSummary] = useState({
+    previousBalance: 0,
+    creditAdded: 0,
+    debitAdded: 0,
+    newBalance: 0,
+  });
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const { theme } = useTheme();
@@ -363,28 +372,31 @@ export default function CustomerTransactionScreen() {
         }
       }
 
-      // Success message
-      const message = [];
-      if (dilamAmount && parseFloat(dilamAmount) > 0) {
-        message.push(`দিলাম: ${dilamAmount}৳`);
-      }
-      if (pelamAmount && parseFloat(pelamAmount) > 0) {
-        message.push(`পেলাম: ${pelamAmount}৳`);
-      }
+      // Prepare success summary and navigate to success page route
+      const previousBalance = Number(customer?.total_balance || 0);
+      const creditAdded = Number(parseFloat(dilamAmount) || 0);
+      const debitAdded = Number(parseFloat(pelamAmount) || 0);
+      const newBalance = previousBalance + creditAdded - debitAdded;
 
-      Alert.alert('সফল', `লেনদেন যোগ করা হয়েছে:\n${message.join('\n')}`, [
-        {
-          text: 'ঠিক আছে',
-          onPress: () => {
-            // Reset form
-            setDilamAmount('');
-            setPelamAmount('');
-            setNote('');
-            setShowCalculator(false);
-            setActiveInput(null);
-          },
+      // Reset form values
+      setDilamAmount('');
+      setPelamAmount('');
+      setNote('');
+      setShowCalculator(false);
+      setActiveInput(null);
+
+      // Navigate to dedicated success page with params
+      router.push({
+        pathname: '/transaction-success',
+        params: {
+          name: customer?.name || 'গ্রাহক',
+          phone: customer?.phone || '',
+          previousBalance: String(previousBalance),
+          creditAdded: String(creditAdded),
+          debitAdded: String(debitAdded),
+          newBalance: String(newBalance),
         },
-      ]);
+      } as any);
     } catch (error) {
       console.error('Error adding transaction:', error);
       Alert.alert('ত্রুটি', 'লেনদেন যোগ করতে ব্যর্থ');
@@ -795,6 +807,8 @@ export default function CustomerTransactionScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      {/* Success routed screen used now; inline modal removed */}
     </View>
   );
 }
@@ -1097,6 +1111,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 2,
+  },
+  inputGroup: {
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 8,
+    color: '#333',
+  },
+  input: {
+    fontSize: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
   },
 
 });

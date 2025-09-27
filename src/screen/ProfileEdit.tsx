@@ -574,4 +574,26 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 16,
   },
+  formContainer: {
+    padding: 20,
+    borderRadius: 16,
+    marginBottom: 20,
+  },
+  inputGroup: {
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 8,
+    color: '#333',
+  },
+  input: {
+    fontSize: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+  },
 });

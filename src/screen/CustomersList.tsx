@@ -235,8 +235,8 @@ export default function CustomersListScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
+      <View style={[styles.container, { backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: colors.text, fontSize: 16, marginBottom: 12 }}>লোড হচ্ছে...</Text>
       </View>
     );
   }

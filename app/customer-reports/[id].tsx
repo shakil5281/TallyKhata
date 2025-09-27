@@ -439,7 +439,25 @@ export default function CustomerReportsScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
+        <View style={styles.header}>
+          <IconButton
+            icon="arrow-left"
+            size={24}
+            iconColor={colors.text}
+            onPress={() => router.back()}
+          />
+          <Text style={[styles.headerTitle, { color: colors.text }]}>কাস্টমার রিপোর্ট</Text>
+          <IconButton
+            icon="delete"
+            size={24}
+            iconColor={colors.error}
+            onPress={handleDeleteCustomer}
+          />
+        </View>
+        
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+          <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
+        </ScrollView>
       </View>
     );
   }
@@ -675,5 +693,9 @@ const styles = StyleSheet.create({
   balanceExplanationText: {
     fontSize: 14,
     textAlign: 'center',
+  },
+  transactionsSection: {
+    paddingHorizontal: 20,
+    marginBottom: 24,
   },
 });

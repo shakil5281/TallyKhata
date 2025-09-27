@@ -450,7 +450,25 @@ export default function TotalsDetailsScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
+        <View style={styles.header}>
+          <IconButton
+            icon="arrow-left"
+            size={24}
+            iconColor={colors.text}
+            onPress={() => router.back()}
+          />
+          <Text style={[styles.headerTitle, { color: colors.text }]}>মোট বিবরণ</Text>
+          <IconButton
+            icon="download"
+            size={24}
+            iconColor={colors.text}
+            onPress={handleExportData}
+          />
+        </View>
+        
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+          <Text style={[styles.loadingText, { color: colors.text }]}>লোড হচ্ছে...</Text>
+        </ScrollView>
       </View>
     );
   }
@@ -711,5 +729,14 @@ const styles = StyleSheet.create({
   },
   chartLabelText: {
     fontSize: 12,
+  },
+  summarySection: {
+    paddingHorizontal: 20,
+    marginBottom: 24,
+    gap: 12,
+  },
+  customersSection: {
+    paddingHorizontal: 20,
+    marginBottom: 24,
   },
 });

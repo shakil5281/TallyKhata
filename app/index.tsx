@@ -9,7 +9,7 @@ import { useTheme } from '~/context/ThemeContext';
 import ModernStatusBar from '../components/ModernStatusBar';
 import ProtectedRoute from '../components/ProtectedRoute';
 
-export default function TabLayout() {
+function TabLayout() {
   const { theme } = useTheme();
   const { colors } = theme.custom;
 
@@ -41,8 +41,9 @@ export default function TabLayout() {
     },
   ]);
 
+  // Pass setIndex to HomeScreen so it can switch tabs
   const renderScene = BottomNavigation.SceneMap({
-    Tally: HomeScreen,
+    Tally: () => <HomeScreen setTabIndex={setIndex} />, // Pass setTabIndex
     Cashbox: CashboxScreen,
     customers: CustomersListScreen,
     settings: SettingsScreen,
@@ -93,3 +94,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
   },
 });
+
+TabLayout.displayName = 'TabLayout';
+
+export default TabLayout;

@@ -1333,11 +1333,13 @@ export const validateDatabaseIntegrity = async () => {
 // Get totals summary for home page
 export const getTotalsSummary = async () => {
   try {
+    // Sum of positive customer balances = total receivable (মোট পাবো)
+    // Sum of absolute negative customer balances = total payable (মোট দেবো)
     const result = await db.getAllAsync(`
       SELECT 
-        COALESCE(SUM(CASE WHEN type = 'credit' THEN amount ELSE 0 END), 0) as total_receivable,
-        COALESCE(SUM(CASE WHEN type = 'debit' THEN amount ELSE 0 END), 0) as total_payable
-      FROM transactions
+        COALESCE(SUM(CASE WHEN total_balance > 0 THEN total_balance ELSE 0 END), 0) AS total_receivable,
+        COALESCE(SUM(CASE WHEN total_balance < 0 THEN -total_balance ELSE 0 END), 0) AS total_payable
+      FROM customers
     `);
 
     if (result && result.length > 0) {
@@ -1347,9 +1349,9 @@ export const getTotalsSummary = async () => {
       const netBalance = receivable - payable;
 
       return {
-        total_receivable: receivable, // দিলাম - আপনি পণ্য বিক্রি করেছেন, টাকা পাবেন
-        total_payable: payable, // পেলাম - আপনি পণ্যের মূল্য পেয়েছেন
-        net_balance: netBalance, // নিট ব্যালেন্স
+        total_receivable: receivable,
+        total_payable: payable,
+        net_balance: netBalance,
       };
     }
 

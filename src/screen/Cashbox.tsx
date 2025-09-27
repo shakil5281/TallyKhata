@@ -246,8 +246,8 @@ export default function CashboxScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loadingText, { color: colors.text }]}>রিপোর্ট লোড হচ্ছে...</Text>
+      <View style={[styles.container, { backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: colors.text, fontSize: 16, marginBottom: 12 }}>লোড হচ্ছে...</Text>
       </View>
     );
   }
@@ -472,5 +472,14 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     opacity: 0.7,
+  },
+  dashboardSection: {
+    paddingHorizontal: 20,
+    marginBottom: 24,
+    gap: 12,
+  },
+  reportsSection: {
+    paddingHorizontal: 20,
+    marginBottom: 24,
   },
 });

@@ -40,3 +40,5 @@ export default function PageTransition({ children, style, duration = 150 }: Page
     </Animated.View>
   );
 }
+
+PageTransition.displayName = 'PageTransition';
